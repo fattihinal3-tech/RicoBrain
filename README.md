@@ -52,6 +52,10 @@ Aynı adlı notlar klasör yoluyla ayırt edilir. Satır numarası boş satırla
 
 ## Privacy / Gizlilik
 
+For local MCP, install the optional dependency with `python -m pip install ".[mcp]"`. Configure a stdio client to launch `ricobrain --vault /absolute/path/to/notes mcp`. It offers `search` and `brief` against that fixed directory. Review the directory before registration because the client receives excerpts from matching notes. Stop the subprocess and remove its client entry to disconnect it.
+
+Yerel MCP için `python -m pip install ".[mcp]"` komutunu kullan. İstemcinin stdio komutu `ricobrain --vault "C:/Notlar" mcp` biçimindedir. Arama ve kaynaklı özet seçilen klasörle sınırlıdır. Bağlantıyı kaldırmak için süreci durdur ve istemci kaydını sil.
+
 Notes are plain text. Keep sensitive files out of shared repositories. Only the default vault is ignored here. / Notlar şifrelenmez. Özel notlarını paylaşacağın depolardan ayrı tut. Özel bir klasör seçersen Git ayarlarını kontrol et.
 
 Use `ricobrain add "Plan" --stdin` to read the body from a UTF-8 stream. Only the title appears in the command arguments. Review the quoted lines before sharing. Briefs escape square brackets and angle brackets in note text. Filenames with special wiki characters appear as plain paths.

@@ -11,6 +11,9 @@ requires-python = ">=3.10"
 license = "MIT"
 dependencies = []
 
+[project.optional-dependencies]
+mcp = ["mcp>=2.3,<3", "pydantic>=2.12,<3"]
+
 [project.scripts]
 ricobrain = "ricobrain:main"
 
@@ -18,4 +21,4 @@ ricobrain = "ricobrain:main"
 Repository = "https://github.com/fattihinal3-tech/RicoBrain"
 
 [tool.setuptools]
-py-modules = ["ricobrain"]
+py-modules = ["ricobrain", "ricobrain_mcp"]
