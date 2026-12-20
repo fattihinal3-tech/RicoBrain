@@ -1,0 +1,9 @@
+__pycache__/
+*.egg-info/
+.venv/
+.env*
+vault/
+AGENTS.md
+context.md
+.codex/
+demo-work/
