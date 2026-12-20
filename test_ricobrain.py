@@ -33,7 +33,7 @@ class RecallTests(unittest.TestCase):
     def test_brief(self):
         path = save(self.root, "Plan", "Ship Friday")
         output = subprocess.check_output(
-            [sys.executable, "ricobrain.py", "--vault", str(self.root), "brief", "ship"],
+            [sys.executable, "-m", "ricobrain", "--vault", str(self.root), "brief", "ship"],
             text=True)
         self.assertIn(f"[[{path.stem}]]", output)
         self.assertIn("Ship Friday", output)
@@ -55,7 +55,7 @@ class RecallTests(unittest.TestCase):
         (self.root / "Gezi").mkdir()
         (self.root / "Gezi/Plan.md").write_text("# Plan\n\nİzmir ışık", encoding="utf8")
         output = subprocess.check_output(
-            [sys.executable, "ricobrain.py", "--vault", str(self.root), "brief", "izmir", "-r"],
+            [sys.executable, "-m", "ricobrain", "--vault", str(self.root), "brief", "izmir", "-r"],
             encoding="utf8")
         self.assertIn("[[Gezi/Plan]] (line 3)", output)
         self.assertIn("İzmir ışık", output)
@@ -79,21 +79,21 @@ class RecallTests(unittest.TestCase):
         note = self.root / "sample.md"
         note.write_text("# Plan\nBefore\n  İzmir ışık\nAfter\n", encoding="utf-8")
         output = subprocess.check_output(
-            [sys.executable, "ricobrain.py", "--vault", str(self.root),
+            [sys.executable, "-m", "ricobrain", "--vault", str(self.root),
              "brief", "izmir", "--context", "1"], encoding="utf-8")
         self.assertIn("> Before\n>   İzmir ışık\n> After", output)
         self.assertIn("[[sample]] (lines 2–4)", output)
 
     def test_demo_leaves_selected_vault_alone(self):
         output = subprocess.check_output(
-            [sys.executable, "ricobrain.py", "--vault", str(self.root), "demo"],
+            [sys.executable, "-m", "ricobrain", "--vault", str(self.root), "demo"],
             encoding="utf-8")
         self.assertIn("Ship Friday after tests.", output)
         self.assertEqual(list(self.root.iterdir()), [])
 
     def run_cli(self, *args, data=None):
         return subprocess.run(
-            [sys.executable, "ricobrain.py", "--vault", str(self.root), *args],
+            [sys.executable, "-m", "ricobrain", "--vault", str(self.root), *args],
             input=data, capture_output=True)
 
     def test_stdin_preserves_multiline_utf8(self):

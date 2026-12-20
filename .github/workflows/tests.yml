@@ -5,14 +5,58 @@ permissions:
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+        package: ['.', '.[mcp]']
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
-      - run: python -m unittest -v
-      - run: python -m pip install .
-      - run: ricobrain demo
+      - name: Install ${{ matrix.package }} and check dependencies
+        run: python -m pip install "${{ matrix.package }}"
+      - run: python -m pip check
+      - name: Smoke test the installed CLI
+        working-directory: ${{ runner.temp }}
+        run: ricobrain demo
+      - name: Test the installed package and report skips
+        working-directory: ${{ runner.temp }}
+        shell: python
+        env:
+          RICOBRAIN_CI_PACKAGE: ${{ matrix.package }}
+        run: |
+          import os
+          from pathlib import Path
+          import shutil
+          import sys
+          import tempfile
+          import unittest
+
+          import ricobrain
+
+          workspace = Path(os.environ['GITHUB_WORKSPACE']).resolve()
+          if Path(ricobrain.__file__).resolve().is_relative_to(workspace):
+              sys.exit('Expected RicoBrain from the installed package')
+
+          mcp = os.environ['RICOBRAIN_CI_PACKAGE'] == '.[mcp]'
+          pattern = 'test_ricobrain_mcp.py' if mcp else 'test_ricobrain.py'
+          with tempfile.TemporaryDirectory() as test_dir:
+              shutil.copyfile(workspace / pattern, Path(test_dir) / pattern)
+              suite = unittest.defaultTestLoader.discover(test_dir, pattern=pattern)
+              result = unittest.TextTestRunner(verbosity=2).run(suite)
+          allowed_skips = {
+              'test_ricobrain.ReadOnlyVaultTests.test_symbolic_links_are_excluded',
+              'test_ricobrain.RecallTests.test_recursive_search_skips_hidden_and_linked_entries',
+          }
+          skipped_required = False
+          for test, reason in result.skipped:
+              if (not mcp and sys.platform == 'win32' and test.id() in allowed_skips
+                      and reason == 'Symlink creation unavailable'):
+                  print(f'::warning::{test.id()} skipped: {reason}')
+              else:
+                  print(f'::error::{test.id()} skipped: {reason}')
+                  skipped_required = True
+          if not result.testsRun or not result.wasSuccessful() or skipped_required:
+              sys.exit(1)
