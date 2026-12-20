@@ -1,3 +1,4 @@
+import asyncio
 import importlib.util
 import json
 import os
@@ -87,19 +88,51 @@ class MCPStdioTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result.stdout, b"")
             self.assertIn(b"error:", result.stderr)
 
-    def test_bad_wire_message_does_not_pollute_stdout(self):
-        requests = [
-            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
-                "protocolVersion": "2025-11-25", "capabilities": {},
-                "clientInfo": {"name": "RicoBrain protocol test", "version": "1"}}},
-            {"jsonrpc": "2.0", "method": "notifications/initialized"},
-            "{invalid JSON",
-            {"jsonrpc": "2.0", "id": 2, "method": "ping"},
-        ]
-        wire = "\n".join(line if isinstance(line, str) else json.dumps(line) for line in requests) + "\n"
-        result = subprocess.run(self.command("mcp"), input=wire, capture_output=True,
-                                encoding="utf8", timeout=10)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        replies = [json.loads(line) for line in result.stdout.splitlines()]
-        self.assertTrue(all(reply["jsonrpc"] == "2.0" for reply in replies))
-        self.assertTrue(any(reply.get("id") == 2 and "result" in reply for reply in replies), replies)
+    async def test_bad_wire_message_does_not_pollute_stdout(self):
+        def read_message(line):
+            message = json.loads(line)
+            self.assertEqual(message["jsonrpc"], "2.0")
+            return message
+
+        with TemporaryFile() as diagnostics:
+            process = await asyncio.create_subprocess_exec(
+                *self.command("mcp"), stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE, stderr=diagnostics)
+
+            async def send(*lines):
+                wire = "\n".join(line if isinstance(line, str) else json.dumps(line) for line in lines)
+                process.stdin.write((wire + "\n").encode("utf8"))
+                await process.stdin.drain()
+
+            async def receive_result(request_id):
+                while line := await process.stdout.readline():
+                    message = read_message(line)
+                    if message.get("id") == request_id:
+                        self.assertIn("result", message)
+                        return message["result"]
+                self.fail(f"MCP stdout closed before response {request_id}")
+
+            async def exchange():
+                await send({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+                    "protocolVersion": "2025-11-25", "capabilities": {},
+                    "clientInfo": {"name": "RicoBrain protocol test", "version": "1"}}})
+                self.assertIn("protocolVersion", await receive_result(1))
+                await send({"jsonrpc": "2.0", "method": "notifications/initialized"},
+                           "{invalid JSON", {"jsonrpc": "2.0", "id": 2, "method": "ping"})
+                await receive_result(2)
+
+            try:
+                await asyncio.wait_for(exchange(), timeout=15)
+                # Only close stdin after the ping response has been received.
+                remaining, _ = await asyncio.wait_for(process.communicate(), timeout=10)
+                diagnostics.seek(0)
+                self.assertEqual(process.returncode, 0, diagnostics.read().decode("utf8", errors="replace"))
+                for line in remaining.splitlines():
+                    read_message(line)
+            finally:
+                if process.returncode is None:
+                    try:
+                        process.kill()
+                    except ProcessLookupError:
+                        pass
+                    await asyncio.wait_for(process.communicate(), timeout=10)
