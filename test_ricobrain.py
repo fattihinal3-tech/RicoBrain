@@ -89,3 +89,55 @@ class RecallTests(unittest.TestCase):
             encoding="utf-8")
         self.assertIn("Ship Friday after tests.", output)
         self.assertEqual(list(self.root.iterdir()), [])
+
+    def run_cli(self, *args, data=None):
+        return subprocess.run(
+            [sys.executable, "ricobrain.py", "--vault", str(self.root), *args],
+            input=data, capture_output=True)
+
+    def test_stdin_preserves_multiline_utf8(self):
+        text = "İzmir\r\nCuma günü\r\n"
+        result = self.run_cli("add", "Plan", "--stdin", data=text.encode("utf-8"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        path, = self.root.glob("*.md")
+        self.assertTrue(path.read_text(encoding="utf-8").endswith("\n\nİzmir\nCuma günü\n"))
+        self.assertNotIn("İzmir".encode(), result.stdout)
+
+    def test_reject_invalid_input_before_write(self):
+        for args, data in [(("add", "Plan", "--stdin"), b"\xff"),
+                           (("add", "Plan", "body", "--stdin"), b"other"),
+                           (("add", "bad\ntitle", "body"), None)]:
+            result = self.run_cli(*args, data=data)
+            self.assertEqual(result.returncode, 2)
+            self.assertNotIn(b"Traceback", result.stderr)
+        self.assertFalse(list(self.root.iterdir()))
+
+    def test_render_untrusted_text(self):
+        note = self.root / "draft#1.md"
+        note.write_text("# Plan\u202e\nİzmir \x1b [sample] <text>", encoding="utf8")
+        for command in ("brief", "search"):
+            result = self.run_cli(command, "izmir")
+            self.assertEqual(result.returncode, 0)
+            self.assertNotIn(b"\x1b", result.stdout)
+            self.assertNotIn("\u202e".encode(), result.stdout)
+        brief = self.run_cli("brief", "izmir").stdout.decode()
+        self.assertIn(r"\[sample\] \<text\>", brief)
+        self.assertIn("Source: draft#1.md (line 2)", brief)
+
+    def test_normal_cli_and_unreadable_note(self):
+        (self.root / "invalid.md").write_bytes(b"\xff")
+        result = self.run_cli("add", "Plan", "Ship Friday")
+        self.assertEqual(result.returncode, 0)
+        result = self.run_cli("brief", "Friday")
+        self.assertIn(b"Ship Friday", result.stdout)
+        self.assertIn(b"Skipped unreadable note", result.stderr)
+
+    def test_recursive_search_skips_hidden_and_linked_entries(self):
+        hidden = self.root / ".private.md"
+        hidden.write_text("Private example", encoding="utf8")
+        self.assertFalse(recall(self.root, "private", recursive=True))
+        try:
+            (self.root / "alias.md").symlink_to(hidden.resolve())
+        except OSError:
+            self.skipTest("Symlink creation unavailable")
+        self.assertFalse(recall(self.root, "private", recursive=True))

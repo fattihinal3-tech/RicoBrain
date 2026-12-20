@@ -54,6 +54,10 @@ Aynı adlı notlar klasör yoluyla ayırt edilir. Satır numarası boş satırla
 
 Notes are plain text. Keep sensitive files out of shared repositories. Only the default vault is ignored here. / Notlar şifrelenmez. Özel notlarını paylaşacağın depolardan ayrı tut. Özel bir klasör seçersen Git ayarlarını kontrol et.
 
+Use `ricobrain add "Plan" --stdin` to read the body from a UTF-8 stream. Only the title appears in the command arguments. Review the quoted lines before sharing. Briefs escape square brackets and angle brackets in note text. Filenames with special wiki characters appear as plain paths.
+
+`ricobrain add "Plan" --stdin` komutu not metnini UTF-8 olarak standart girdiden okur. Başlık komut satırında görünür. Paylaşmadan önce alıntıları kontrol et. Özel bağlantı karakterleri içeren dosya adları düz yol olarak gösterilir.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution steps and [ROADMAP.md](ROADMAP.md) for upcoming work. Ask questions in [GitHub Discussions](https://github.com/fattihinal3-tech/RicoBrain/discussions).

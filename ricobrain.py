@@ -10,6 +10,18 @@ import unicodedata
 from uuid import uuid4
 
 
+# Keep terminal controls and bidirectional overrides visible as text.
+CONTROLS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]")
+
+
+def visible(text):
+    return CONTROLS.sub(lambda match: ascii(match.group())[1:-1], str(text))
+
+
+def markdown(text):
+    return re.sub(r"([\\\[\]<>])", r"\\\1", visible(text))
+
+
 def fold(text):
     return unicodedata.normalize("NFC", text).casefold().replace("i\u0307", "i").replace("ı", "i")
 
@@ -34,7 +46,7 @@ def notes(root, recursive):
         try:
             info = path.lstat()
         except OSError:
-            print(f"Skipped inaccessible entry: {path.name}", file=sys.stderr)
+            print(f"Skipped inaccessible entry: {visible(path.name)}", file=sys.stderr)
             continue
         if getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
             continue
@@ -44,7 +56,7 @@ def notes(root, recursive):
             try:
                 yield from notes(path, recursive)
             except OSError:
-                print(f"Skipped inaccessible folder: {path.name}", file=sys.stderr)
+                print(f"Skipped inaccessible folder: {visible(path.name)}", file=sys.stderr)
 
 
 def recall(root, query, recursive=False, *, words=False, any_term=False, context=0):
@@ -64,7 +76,7 @@ def recall(root, query, recursive=False, *, words=False, any_term=False, context
         try:
             lines = path.read_text(encoding="utf-8-sig").splitlines()
         except (UnicodeError, OSError):
-            print(f"Skipped unreadable note: {path.name}", file=sys.stderr)
+            print(f"Skipped unreadable note: {visible(path.name)}", file=sys.stderr)
             continue
         if not lines:
             continue
@@ -106,7 +118,9 @@ def main():
     commands.add_parser("demo", help="Try an example using temporary notes")
     add = commands.add_parser("add", help="Create a Markdown note")
     add.add_argument("title")
-    add.add_argument("body")
+    source = add.add_mutually_exclusive_group(required=True)
+    source.add_argument("body", nargs="?")
+    source.add_argument("--stdin", action="store_true", help="Read a UTF-8 note body from stdin")
     for command in ("search", "brief"):
         cmd = commands.add_parser(command)
         cmd.add_argument("query")
@@ -126,23 +140,37 @@ def main():
             print_brief(recall(root, "release", words=True))
         return
     if args.command == "add":
+        if args.stdin:
+            try:
+                text = sys.stdin.buffer.read().decode("utf-8-sig")
+                args.body = text.replace("\r\n", "\n").removesuffix("\n")
+            except (OSError, UnicodeError):
+                parser.error("Expected UTF-8 note text on stdin")
         if not args.title.strip() or not args.body.strip():
             parser.error("Title and body are required")
-        print(save(args.vault, args.title, args.body))
+        if CONTROLS.search(args.title):
+            parser.error("Use a single-line title without control characters")
+        try:
+            print(visible(save(args.vault, args.title, args.body)))
+        except OSError as error:
+            parser.error(f"Cannot save note ({error.strerror})")
         return
     if not args.query.strip() or args.limit < 1:
         parser.error("Provide a query and a positive limit")
     if not args.vault.is_dir():
         parser.error("Vault missing. Add a note first or check --vault")
-    hits = recall(args.vault, args.query, args.recursive, words=args.words,
-                  any_term=args.any, context=getattr(args, "context", 0))[:args.limit]
+    try:
+        hits = recall(args.vault, args.query, args.recursive, words=args.words,
+                      any_term=args.any, context=getattr(args, "context", 0))[:args.limit]
+    except OSError as error:
+        parser.error(f"Cannot read vault ({error.strerror})")
     if not hits:
         print("No matches.")
     elif args.command == "brief":
         print_brief(hits)
     else:
         for _, name, title, excerpt, number in hits:
-            print(f"{name}:{number} | {title} | {excerpt[:120]}")
+            print(f"{visible(name)}:{number} | {visible(title[:160])} | {visible(excerpt[:120])}")
 
 
 def print_brief(hits):
@@ -151,10 +179,15 @@ def print_brief(hits):
         lines = excerpt.split("\n")
         last = first + len(lines) - 1
         location = f"line {first}" if first == last else f"lines {first}–{last}"
-        print(f"## {title}\n")
+        print(f"## {markdown(title[:160])}\n")
         for line in lines:
-            print(f"> {line[:320]}{'…' if len(line) > 320 else ''}")
-        print(f"\nSource: [[{name[:-3]}]] ({location})\n")
+            print(f"> {markdown(line[:320])}{'…' if len(line) > 320 else ''}")
+        stem = name[:-3]
+        if CONTROLS.search(stem) or any(char in stem for char in "[]#|^<>"):
+            source = markdown(name)
+        else:
+            source = f"[[{stem}]]"
+        print(f"\nSource: {source} ({location})\n")
 
 
 if __name__ == "__main__":
