@@ -2,9 +2,15 @@
 
 [![Tests](https://github.com/fattihinal3-tech/RicoBrain/actions/workflows/tests.yml/badge.svg)](https://github.com/fattihinal3-tech/RicoBrain/actions/workflows/tests.yml) · MIT · Python 3.10+ · English / Türkçe
 
-Save a decision in Markdown, find it later, and give your coding assistant a short brief with links to the original notes. Runs offline using the Python standard library.
+Save a decision in Markdown, find it later, and give your coding assistant a short brief with links to the original notes. The CLI runs offline using the Python standard library.
 
 ![Three commands to save, search and cite a release decision](demo.gif)
+
+## v0.3.0 release notes / Sürüm notları
+
+**English.** The optional local MCP server adds read-only search and source-linked briefs for one notes folder chosen at startup. The CLI remains dependency-free.
+
+**Türkçe.** İsteğe bağlı yerel MCP sunucusu, başlangıçta seçilen tek not klasöründe salt okunur arama ve kaynak satırlarıyla özet sunar. Komut satırı aracı ek bağımlılık gerektirmez.
 
 ## Quick start
 
@@ -50,11 +56,17 @@ A match in `Travel/Plan.md` appears as `Source: [[Travel/Plan]] (line 4)`. The n
 
 Aynı adlı notlar klasör yoluyla ayırt edilir. Satır numarası boş satırlar dahil özgün dosyadaki konumu gösterir. Windows PowerShell 5 kullanıyorsan Türkçe karakterler için terminalde doğrudan çalıştır.
 
-## Privacy / Gizlilik
+## Local MCP / Yerel MCP
 
 For local MCP, install the optional dependency with `python -m pip install ".[mcp]"`. Configure a stdio client to launch `ricobrain --vault /absolute/path/to/notes mcp`. It offers `search` and `brief` against that fixed directory. Review the directory before registration because the client receives excerpts from matching notes. Stop the subprocess and remove its client entry to disconnect it.
 
 Yerel MCP için `python -m pip install ".[mcp]"` komutunu kullan. İstemcinin stdio komutu `ricobrain --vault "C:/Notlar" mcp` biçimindedir. Arama ve kaynaklı özet seçilen klasörle sınırlıdır. Bağlantıyı kaldırmak için süreci durdur ve istemci kaydını sil.
+
+Python 3.10 uses a compatible MCP SDK such as 2.3.0. MCP SDK 2.4.0 requires Python 3.11 or later. `pip` selects a compatible version when installing the extra.
+
+Python 3.10 ile MCP SDK 2.3.0 gibi uyumlu bir sürüm kullanılır. MCP SDK 2.4.0, Python 3.11 veya üzerini gerektirir. Eklentiyi kurarken `pip` uyumlu sürümü seçer.
+
+## Privacy / Gizlilik
 
 Notes are plain text. Keep sensitive files out of shared repositories. Only the default vault is ignored here. / Notlar şifrelenmez. Özel notlarını paylaşacağın depolardan ayrı tut. Özel bir klasör seçersen Git ayarlarını kontrol et.
 

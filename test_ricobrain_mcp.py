@@ -124,6 +124,7 @@ class MCPStdioTests(unittest.IsolatedAsyncioTestCase):
             try:
                 await asyncio.wait_for(exchange(), timeout=15)
                 # Only close stdin after the ping response has been received.
+                process.stdin.close()
                 remaining, _ = await asyncio.wait_for(process.communicate(), timeout=10)
                 diagnostics.seek(0)
                 self.assertEqual(process.returncode, 0, diagnostics.read().decode("utf8", errors="replace"))
