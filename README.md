@@ -8,7 +8,15 @@ Save a decision in Markdown, find it later, and give your coding assistant a sho
 
 ## Quick start
 
-Clone the repository and run these commands from its root. On Windows you can replace `python` with `py -3`.
+Try the workflow with a temporary sample note:
+
+```sh
+python ricobrain.py demo
+```
+
+Run that command from the cloned repository. To install the CLI in your active Python environment, run `python -m pip install .` there. Then run `ricobrain demo` from any directory. The sample note is removed when the demo ends.
+
+Run these commands from the repository root. On Windows you can replace `python` with `py -3`.
 
 ```sh
 python ricobrain.py add "Release plan" "Ship Friday after tests."
@@ -16,13 +24,13 @@ python ricobrain.py search release
 python ricobrain.py brief release --limit 3
 ```
 
-Open the generated `vault/` folder in Obsidian. To use existing Markdown, run `python ricobrain.py --vault "my notes" brief "release plan"`. By default only the top level is scanned. Add `-r` to include subfolders. Dot-prefixed entries and symbolic links are skipped. Every query word must occur somewhere in the file. Title matches rank first, then filenames sort in descending order.
+Open the generated `vault/` folder in Obsidian. To use existing Markdown, run `python ricobrain.py --vault "my notes" brief "release plan"`. By default only the top level is scanned. Add `-r` to include subfolders. Dot-prefixed entries and symbolic links are skipped. By default every query term must match a substring in the title, relative path, or body. Results rank by title matches, then path matches, then body matches. Use `--words` for whole words and `--any` to accept any term.
 
-Review the brief before pasting it into Codex. Ask it to cite the included wiki links and flag missing evidence. RicoBrain sends nothing automatically. Excerpts are limited to 320 characters each. The links resolve inside the corresponding Obsidian vault.
+Review the brief before pasting it into Codex. Ask it to cite the included wiki links and flag missing evidence. RicoBrain sends nothing automatically. Each quoted line is capped at 320 characters. Use `brief --context 2` for up to two surrounding lines on each side and an exact source line range. The links resolve inside the corresponding Obsidian vault.
 
 ## Türkçe kullanım
 
-Kararlarını düz Markdown dosyalarında sakla. Kurulum için Python 3.10 veya üzeri yeterli. Windows'ta proje klasöründe şu komutları çalıştır.
+`py -3 ricobrain.py demo` ile geçici bir örnek not üzerinden dene. Komutu başka klasörlerden çağırmak için proje klasöründe `py -3 -m pip install .` çalıştır. Ardından `ricobrain demo` kullan. Kararlarını düz Markdown dosyalarında sakla. Kurulum için Python 3.10 veya üzeri yeterli. Windows'ta proje klasöründe şu komutları çalıştır.
 
 ```powershell
 py -3 ricobrain.py add "İzmir toplantısı" "Cuma günü taslağı paylaş."
@@ -30,7 +38,7 @@ py -3 ricobrain.py search izmir
 py -3 ricobrain.py brief "izmir taslağı" --limit 3
 ```
 
-Obsidian'da `vault/` klasörünü aç. Mevcut notlar için komuttan önce `--vault "Notlarım"` ekle. Alt klasörleri de taramak için `-r` ekle. Noktayla başlayan dosya ve klasörler ile sembolik bağlantılar atlanır. Tüm sözcükleri içeren notları bulur ve başlık eşleşmelerine öncelik verir. Codex'e yapıştırmadan önce alıntıları kontrol et. Her alıntının altında Obsidian kaynak bağlantısı bulunur.
+Obsidian'da `vault/` klasörünü aç. Mevcut notlar için komuttan önce `--vault "Notlarım"` ekle. Alt klasörleri de taramak için `-r` ekle. Noktayla başlayan dosya ve klasörler ile sembolik bağlantılar atlanır. Arama başlığa, dosya yoluna ve içeriğe bakar. Tam sözcük için `--words`, sözcüklerden herhangi biri için `--any` kullan. `brief --context 2` kaynak satırının öncesini ve sonrasını gösterir. Codex'e yapıştırmadan önce alıntıları kontrol et. Her alıntının altında Obsidian kaynak bağlantısı bulunur.
 
 ## Nested notes / Alt klasörler
 
@@ -48,4 +56,4 @@ Notes are plain text. Keep sensitive files out of shared repositories. Only the 
 
 ## Contributing
 
-Run `python -m unittest -v` before sending a pull request. Include a small synthetic example for search bugs. Please keep personal notes out of issues and test fixtures.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution steps and [ROADMAP.md](ROADMAP.md) for upcoming work. Ask questions in [GitHub Discussions](https://github.com/fattihinal3-tech/RicoBrain/discussions).

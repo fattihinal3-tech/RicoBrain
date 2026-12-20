@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ricobrain"
+version = "0.2.0"
+description = "Local Markdown search and source-linked briefs for coding assistants"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = []
+
+[project.scripts]
+ricobrain = "ricobrain:main"
+
+[project.urls]
+Repository = "https://github.com/fattihinal3-tech/RicoBrain"
+
+[tool.setuptools]
+py-modules = ["ricobrain"]
