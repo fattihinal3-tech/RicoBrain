@@ -1,6 +1,8 @@
 """Local Markdown recall for people and coding assistants."""
 import argparse
 from datetime import datetime
+from os import fstat
+from os.path import samestat
 from pathlib import Path
 import re
 import stat
@@ -59,7 +61,58 @@ def notes(root, recursive):
                 print(f"Skipped inaccessible folder: {visible(path.name)}", file=sys.stderr)
 
 
+def note_lines(paths, read_text):
+    for path in paths:
+        try:
+            yield path, read_text(path).splitlines()
+        except (UnicodeError, OSError):
+            print(f"Skipped unreadable note: {visible(path.name)}", file=sys.stderr)
+
+
+class ReadOnlyVault:
+    """Search one owner-managed notes directory through a query-only interface."""
+
+    def __init__(self, root):
+        self._root = Path(root).resolve(strict=True)
+        self._identity = self._root.stat()
+        if not stat.S_ISDIR(self._identity.st_mode):
+            raise NotADirectoryError("Expected a notes directory")
+
+    def search(self, query, *, recursive=False, words=False, any_term=False, context=0):
+        self._check_root()
+        entries = note_lines(notes(self._root, recursive), self._read_text)
+        hits = rank_notes(self._root, entries, query, words=words, any_term=any_term, context=context)
+        self._check_root()
+        return hits
+
+    def _check_root(self):
+        if self._root.resolve(strict=True) != self._root or not samestat(self._root.stat(), self._identity):
+            raise OSError("Notes directory changed; restart with the configured root")
+
+    def _read_text(self, path):
+        self._check_root()
+        resolved = path.resolve(strict=True)
+        if resolved != path or not resolved.is_relative_to(self._root):
+            raise OSError("Note is outside the selected directory or linked")
+        info = path.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            raise OSError("Expected a regular, unlinked note")
+        with path.open(encoding="utf-8-sig") as file:
+            opened = fstat(file.fileno())
+            if not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1:
+                raise OSError("Expected a regular, unlinked note")
+            if not samestat(info, opened):
+                raise OSError("Note changed while opening")
+            return file.read()
+
+
 def recall(root, query, recursive=False, *, words=False, any_term=False, context=0):
+    entries = note_lines(notes(root, recursive), lambda path: path.read_text(encoding="utf-8-sig"))
+    return rank_notes(root, entries, query, words=words, any_term=any_term, context=context)
+
+
+def rank_notes(root, entries, query, *, words, any_term, context):
     terms = tokenize(query) if words else set(fold(query).split())
     if not terms:
         return []
@@ -72,12 +125,7 @@ def recall(root, query, recursive=False, *, words=False, any_term=False, context
 
     weight = len(terms) + 1
     results = []
-    for path in notes(root, recursive):
-        try:
-            lines = path.read_text(encoding="utf-8-sig").splitlines()
-        except (UnicodeError, OSError):
-            print(f"Skipped unreadable note: {visible(path.name)}", file=sys.stderr)
-            continue
+    for path, lines in entries:
         if not lines:
             continue
         title = lines[0].lstrip("# ").strip() or path.stem

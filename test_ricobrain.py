@@ -1,10 +1,11 @@
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from ricobrain import recall, save
+from ricobrain import ReadOnlyVault, recall, save
 
 
 class RecallTests(unittest.TestCase):
@@ -141,3 +142,52 @@ class RecallTests(unittest.TestCase):
         except OSError:
             self.skipTest("Symlink creation unavailable")
         self.assertFalse(recall(self.root, "private", recursive=True))
+
+
+class ReadOnlyVaultTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(dir=".")
+        self.addCleanup(folder.cleanup)
+        self.base = Path(folder.name).resolve()
+        self.root = self.base / "notes"
+        self.root.mkdir()
+        self.outside = self.base / "outside.md"
+        self.outside.write_text("# Outside\noutside marker", encoding="utf8")
+        (self.root / "Gezi").mkdir()
+        self.inside = self.root / "Gezi" / "Plan.md"
+        self.inside.write_text("# Plan\n\nİzmir ışık", encoding="utf8")
+        self.vault = ReadOnlyVault(self.root)
+
+    def test_fixed_read_only_search(self):
+        before = {p: p.read_bytes() for p in self.base.rglob("*.md")}
+        options = {"recursive": True, "words": True, "context": 1}
+        hits = self.vault.search("izmir ışık", **options)
+        self.assertEqual(hits, recall(self.root, "izmir ışık", **options))
+        self.assertEqual([hit[1] for hit in hits], ["Gezi/Plan.md"])
+        for query in ("outside marker", "../outside.md", str(self.outside)):
+            self.assertEqual(self.vault.search(query, recursive=True), [])
+        with self.assertRaises(TypeError):
+            self.vault.search("outside marker", root=self.base)
+        self.assertFalse(hasattr(self.vault, "save"))
+        self.assertEqual({p: p.read_bytes() for p in self.base.rglob("*.md")}, before)
+
+    def test_replaced_root_requires_restart(self):
+        self.root.rename(self.base / "old-notes")
+        self.root.mkdir()
+        with self.assertRaises(OSError):
+            self.vault.search("izmir")
+
+    def test_hard_link_is_excluded(self):
+        os.link(self.outside, self.root / "linked.md")
+        self.assertEqual(self.vault.search("outside marker"), [])
+
+    def test_symbolic_links_are_excluded(self):
+        outside_dir = self.base / "adjacent"
+        outside_dir.mkdir()
+        (outside_dir / "note.md").write_text("# Outside\noutside marker", encoding="utf8")
+        try:
+            (self.root / "linked.md").symlink_to(self.outside)
+            (self.root / "linked-dir").symlink_to(outside_dir, target_is_directory=True)
+        except OSError:
+            self.skipTest("Symlink creation unavailable")
+        self.assertEqual(self.vault.search("outside marker", recursive=True), [])
