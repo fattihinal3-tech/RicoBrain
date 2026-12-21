@@ -25,6 +25,22 @@ class RecallTests(unittest.TestCase):
         self.assertEqual(len(recall(self.root, "ışık izmir")), 1)
         self.assertFalse(recall(self.root, "izmir rain"))
 
+    def test_turkish_ascii_fallback(self):
+        (self.root / "Gezi").mkdir()
+        (self.root / "Gezi/Plan.md").write_text("# Plan\nÖnce\nİzmir ışık\nSonra\n", encoding="utf-8")
+        (self.root / "Tarz.md").write_text("# Şık\n", encoding="utf-8")
+        (self.root / "Sıklık.md").write_text("# Sıklık\nSık görüşme\n", encoding="utf-8")
+        command = [sys.executable, "-m", "ricobrain", "--vault", str(self.root)]
+        query = ["brief", "izmir isik", "-r", "--words", "--context", "1"]
+        default = subprocess.run([*command, *query], capture_output=True, encoding="utf-8", check=True)
+        self.assertEqual(default.stdout, "No matches.\n")
+        brief = subprocess.check_output([*command, *query, "--turkish-ascii"], encoding="utf-8")
+        self.assertIn("> Önce\n> İzmir ışık\n> Sonra", brief)
+        self.assertIn("[[Gezi/Plan]] (lines 2–4)", brief)
+        search = subprocess.check_output(
+            [*command, "search", "sık", "--words", "--turkish-ascii"], encoding="utf-8")
+        self.assertEqual(search.splitlines(), ["Sıklık.md:2 | Sıklık | Sık görüşme"])
+
     def test_title_priority(self):
         save(self.root, "Notes", "tea")
         save(self.root, "Tea", "green")

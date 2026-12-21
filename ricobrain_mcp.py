@@ -17,6 +17,7 @@ class SearchArguments(BaseModel):
     query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
     recursive: bool = Field(default=False, description="Set to true to include subfolders of the configured vault.")
     words: bool = False
+    turkish_ascii: bool = Field(default=False, description="Ignore Turkish diacritics if normal matching finds nothing.")
     any_term: bool = False
     limit: Annotated[int, Field(ge=1, le=100)] = 5
 

@@ -46,6 +46,10 @@ py -3 ricobrain.py brief "izmir taslağı" --limit 3
 
 Obsidian'da `vault/` klasörünü aç. Mevcut notlar için komuttan önce `--vault "Notlarım"` ekle. Alt klasörleri de taramak için `-r` ekle. Noktayla başlayan dosya ve klasörler ile sembolik bağlantılar atlanır. Arama başlığa, dosya yoluna ve içeriğe bakar. Tam sözcük için `--words`, sözcüklerden herhangi biri için `--any` kullan. `brief --context 2` kaynak satırının öncesini ve sonrasını gösterir. Codex'e yapıştırmadan önce alıntıları kontrol et. Her alıntının altında Obsidian kaynak bağlantısı bulunur.
 
+Use `--turkish-ascii` with CLI search or brief, or `turkish_ascii=true` with the corresponding MCP tools. If normal matching finds nothing, `isik` can find `ışık`. Distinct words with the same ASCII spelling, such as sık and şık, can both match in this fallback. Excerpts and citations use the original note.
+
+CLI arama ve özet için `--turkish-ascii`, ilgili MCP araçları için `turkish_ascii=true` kullan. Normal eşleşme sonuç vermezse `isik` sorgusu `ışık` geçen notları bulabilir. Bu eşlemede sık ve şık gibi aynı ASCII yazımına dönüşen sözcükler birlikte bulunabilir. Alıntılar ve kaynak satırları özgün nottan gelir.
+
 ## Nested notes / Alt klasörler
 
 ```sh

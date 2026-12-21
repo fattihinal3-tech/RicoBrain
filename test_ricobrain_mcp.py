@@ -85,6 +85,15 @@ class MCPStdioTests(unittest.IsolatedAsyncioTestCase):
                         self.assertEqual(brief.content[0].text, expected_brief)
                         for folder in ("Gezi", "Ofis"):
                             self.assertIn(f"Source: [[{folder}/Plan]] (lines 2–4)", brief.content[0].text)
+                        ascii_query = {**search_args, "query": "izmir isik"}
+                        for name, options, expected in (
+                            ("search", {}, expected_search),
+                            ("brief", {"context": 1}, expected_brief),
+                        ):
+                            miss = await client.call_tool(name, {**ascii_query, **options})
+                            self.assertEqual(miss.content[0].text, "No matches.\n")
+                            fallback = await client.call_tool(name, {**ascii_query, **options, "turkish_ascii": True})
+                            self.assertEqual(fallback.content[0].text, expected)
                         for name, args in (
                             ("search", {**search_args, "root": str(self.base)}),
                             ("search", {"query": " "}),

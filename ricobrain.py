@@ -28,8 +28,15 @@ def fold(text):
     return unicodedata.normalize("NFC", text).casefold().replace("i\u0307", "i").replace("ı", "i")
 
 
-def tokenize(text):
-    return set(re.findall(r'[^\W_]+', fold(text)))
+TURKISH_ASCII = str.maketrans("çğöşü", "cgosu")
+
+
+def fold_turkish_ascii(text):
+    return fold(text).translate(TURKISH_ASCII)
+
+
+def tokenize(text, normalize=fold):
+    return set(re.findall(r'[^\W_]+', normalize(text)))
 
 
 def save(root, title, body):
@@ -78,10 +85,11 @@ class ReadOnlyVault:
         if not stat.S_ISDIR(self._identity.st_mode):
             raise NotADirectoryError("Expected a notes directory")
 
-    def search(self, query, *, recursive=False, words=False, any_term=False, context=0):
+    def search(self, query, *, recursive=False, words=False, any_term=False, context=0, turkish_ascii=False):
         self._check_root()
         entries = note_lines(notes(self._root, recursive), self._read_text)
-        hits = rank_notes(self._root, entries, query, words=words, any_term=any_term, context=context)
+        hits = rank_notes(self._root, entries, query, words=words, any_term=any_term, context=context,
+                          turkish_ascii=turkish_ascii)
         self._check_root()
         return hits
 
@@ -107,35 +115,57 @@ class ReadOnlyVault:
             return file.read()
 
 
-def recall(root, query, recursive=False, *, words=False, any_term=False, context=0):
+def recall(root, query, recursive=False, *, words=False, any_term=False, context=0, turkish_ascii=False):
     entries = note_lines(notes(root, recursive), lambda path: path.read_text(encoding="utf-8-sig"))
-    return rank_notes(root, entries, query, words=words, any_term=any_term, context=context)
+    return rank_notes(root, entries, query, words=words, any_term=any_term, context=context,
+                      turkish_ascii=turkish_ascii)
 
 
-def rank_notes(root, entries, query, *, words, any_term, context):
-    terms = tokenize(query) if words else set(fold(query).split())
-    if not terms:
-        return []
+def matcher(query, words, normalize):
+    terms = tokenize(query, normalize) if words else set(normalize(query).split())
 
     def matches(text):
         if words:
-            return terms.intersection(tokenize(text))
-        normalized = fold(text)
+            return terms.intersection(tokenize(text, normalize))
+        normalized = normalize(text)
         return {term for term in terms if term in normalized}
 
-    weight = len(terms) + 1
+    return terms, matches
+
+
+def match_score(terms, matches, title, path, body, any_term):
+    title_matches = matches(title)
+    path_matches = matches(path)
+    body_matches = matches(body)
+    found = title_matches | path_matches | body_matches
+    if found and (any_term or found == terms):
+        weight = len(terms) + 1
+        return len(title_matches) * weight**2 + len(path_matches) * weight + len(body_matches)
+    return 0
+
+
+def rank_notes(root, entries, query, *, words, any_term, context, turkish_ascii=False):
+    terms, matches = matcher(query, words, fold)
+    if not terms:
+        return []
+
+    ascii_terms, ascii_matches = matcher(query, words, fold_turkish_ascii) if turkish_ascii else (set(), None)
     results = []
+    fallback = []
     for path, lines in entries:
         if not lines:
             continue
         title = lines[0].lstrip("# ").strip() or path.stem
         name = path.relative_to(root).as_posix()
-        title_matches = matches(title)
-        path_matches = matches(name[:-3])
-        body_matches = matches("\n".join(lines[1:]))
-        found = title_matches | path_matches | body_matches
-        if found and (any_term or found == terms):
-            score = len(title_matches) * weight**2 + len(path_matches) * weight + len(body_matches)
+        body = "\n".join(lines[1:])
+        score = match_score(terms, matches, title, name[:-3], body, any_term)
+        line_matches = matches
+        destination = results
+        if not score and ascii_matches is not None and not results:
+            score = match_score(ascii_terms, ascii_matches, title, name[:-3], body, any_term)
+            line_matches = ascii_matches
+            destination = fallback
+        if score:
             # Prefer the earliest body line containing the most search terms.
             start = 1
             if len(lines) >= 5 and not lines[1] and not lines[3]:
@@ -144,7 +174,7 @@ def rank_notes(root, entries, query, *, words, any_term, context):
                     start = 4
                 except ValueError:
                     pass
-            candidates = ((len(matches(line)), number, line)
+            candidates = ((len(line_matches(line)), number, line)
                           for number, line in enumerate(lines[start:], start + 1) if line.strip())
             _, number, excerpt = max(candidates, key=lambda item: item[0],
                                            default=(0, 1, lines[0]))
@@ -153,8 +183,8 @@ def rank_notes(root, entries, query, *, words, any_term, context):
                 last = min(len(lines), number + context)
                 excerpt = "\n".join(lines[first - 1:last])
                 number = first
-            results.append((score, name, title, excerpt, number))
-    return sorted(results, reverse=True)
+            destination.append((score, name, title, excerpt, number))
+    return sorted(results or fallback, reverse=True)
 
 
 def main():
@@ -177,6 +207,8 @@ def main():
                          help="Include nested folders, skipping dotfiles and links")
         cmd.add_argument("--limit", type=int, default=5)
         cmd.add_argument("--words", action="store_true", help="Match complete words")
+        cmd.add_argument("--turkish-ascii", action="store_true",
+                         help="Ignore Turkish diacritics if normal matching finds nothing")
         cmd.add_argument("--any", action="store_true", help="Match any query term")
         if command == "brief":
             cmd.add_argument("--context", type=int, choices=range(6), default=0,
@@ -227,7 +259,7 @@ def main():
         parser.error("Vault missing. Add a note first or check --vault")
     try:
         hits = recall(args.vault, args.query, args.recursive, words=args.words,
-                      any_term=args.any, context=getattr(args, "context", 0))[:args.limit]
+                      any_term=args.any, context=getattr(args, "context", 0), turkish_ascii=args.turkish_ascii)[:args.limit]
     except OSError as error:
         parser.error(f"Cannot read vault ({error.strerror})")
     if not hits:
