@@ -22,6 +22,7 @@ class MCPStdioTests(unittest.IsolatedAsyncioTestCase):
         for folder in ("Gezi", "Ofis"):
             (self.root / folder).mkdir()
             (self.root / folder / "Plan.md").write_text("# Plan\nÖnce\nİzmir ışık\nSonra\n", encoding="utf8")
+        (self.root / "Top.md").write_text("# Top\nRoot marker\n", encoding="utf8")
         (self.root / "unreadable.md").write_bytes(b"\xff")
         os.link(self.outside, self.root / "linked.md")
 
@@ -56,7 +57,28 @@ class MCPStdioTests(unittest.IsolatedAsyncioTestCase):
                             advertised = tool.model_dump(by_alias=True)
                             self.assertTrue(advertised["annotations"]["readOnlyHint"])
                             self.assertFalse(advertised["inputSchema"]["additionalProperties"])
-                            self.assertFalse({"path", "root", "vault"} & advertised["inputSchema"]["properties"].keys())
+                            properties = advertised["inputSchema"]["properties"]
+                            self.assertFalse({"path", "root", "vault"} & properties.keys())
+                            self.assertIn("top level", tool.description)
+                            self.assertIn("recursive=true", tool.description)
+                            self.assertIs(properties["recursive"]["default"], False)
+                            self.assertIn("subfolders", properties["recursive"]["description"])
+                        for name in ("search", "brief"):
+                            nested_query = {"query": search_args["query"], "words": True}
+                            default_miss = await client.call_tool(name, nested_query)
+                            self.assertFalse(default_miss.model_dump(by_alias=True)["isError"])
+                            self.assertEqual(default_miss.content[0].text, "No matches.\nOnly top-level notes were searched. "
+                                             "Retry with recursive=true to include subfolders.\n")
+                            explicit_miss = await client.call_tool(name, {**nested_query, "recursive": False})
+                            self.assertFalse(explicit_miss.model_dump(by_alias=True)["isError"])
+                            self.assertEqual(explicit_miss.content[0].text, "No matches.\n")
+                            recursive_miss = await client.call_tool(name, {"query": "Outside marker", "recursive": True})
+                            self.assertFalse(recursive_miss.model_dump(by_alias=True)["isError"])
+                            self.assertEqual(recursive_miss.content[0].text, "No matches.\n")
+                            root_hit = await client.call_tool(name, {"query": "Root marker"})
+                            cli_root_hit = subprocess.check_output(self.command(name, "Root marker"),
+                                                                   encoding="utf8", stderr=subprocess.PIPE)
+                            self.assertEqual(root_hit.content[0].text, cli_root_hit)
                         search = await client.call_tool("search", search_args)
                         self.assertEqual(search.content[0].text, expected_search)
                         brief = await client.call_tool("brief", {**search_args, "context": 1})

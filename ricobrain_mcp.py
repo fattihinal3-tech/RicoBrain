@@ -15,7 +15,7 @@ class SearchArguments(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-    recursive: bool = False
+    recursive: bool = Field(default=False, description="Set to true to include subfolders of the configured vault.")
     words: bool = False
     any_term: bool = False
     limit: Annotated[int, Field(ge=1, le=100)] = 5
@@ -30,9 +30,11 @@ def tool_result(text, *, error=False):
 
 
 def create_server(vault):
+    scope = ("The default scope is the top level of the configured vault. "
+             "Use recursive=true to include subfolders, or retry with it after a top-level miss.")
     tools = {
-        "search": (SearchArguments, format_search, "Find Markdown notes in the configured vault."),
-        "brief": (BriefArguments, format_brief, "Quote matching notes with source paths and line ranges."),
+        "search": (SearchArguments, format_search, f"Find Markdown notes. {scope}"),
+        "brief": (BriefArguments, format_brief, f"Quote matching notes with source paths and line ranges. {scope}"),
     }
 
     async def list_tools(_context, _params):
@@ -54,7 +56,12 @@ def create_server(vault):
             hits = await asyncio.to_thread(vault.search, **args.model_dump(exclude={"limit"}))
         except (OSError, RuntimeError):
             return tool_result("Cannot read the configured notes directory.", error=True)
-        return tool_result(formatter(hits[:args.limit]) if hits else "No matches.\n")
+        if hits:
+            return tool_result(formatter(hits[:args.limit]))
+        if "recursive" not in args.model_fields_set:
+            return tool_result("No matches.\nOnly top-level notes were searched. "
+                               "Retry with recursive=true to include subfolders.\n")
+        return tool_result("No matches.\n")
 
     return Server("RicoBrain", on_list_tools=list_tools, on_call_tool=call_tool)
 
