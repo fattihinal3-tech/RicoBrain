@@ -6,11 +6,11 @@ Save a decision in Markdown, find it later, and give your coding assistant a sho
 
 ![Three commands to save, search and cite a release decision](demo.gif)
 
-## v0.3.0 release notes / Sürüm notları
+## v0.4.0 release notes / Sürüm notları
 
-**English.** The optional local MCP server adds read-only search and source-linked briefs for one notes folder chosen at startup. The CLI remains dependency-free.
+**English.** Search and briefs can include nested notes. Optional Turkish ASCII matching can find words such as `ışık` with `isik`; normal matches take precedence. The local MCP server remains read-only and the CLI dependency-free.
 
-**Türkçe.** İsteğe bağlı yerel MCP sunucusu, başlangıçta seçilen tek not klasöründe salt okunur arama ve kaynak satırlarıyla özet sunar. Komut satırı aracı ek bağımlılık gerektirmez.
+**Türkçe.** Arama ve özet alt klasörlerdeki notları da tarayabilir. İsteğe bağlı Türkçe ASCII eşlemesi `isik` ile `ışık` gibi sözcükleri bulur; normal eşleşmeler önceliklidir. Yerel MCP sunucusu salt okunur, komut satırı aracı ek bağımlılıksızdır.
 
 ## Quick start
 
