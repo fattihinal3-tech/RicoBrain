@@ -3,6 +3,7 @@ __pycache__/
 .venv/
 .env*
 vault/
+/notes/
 AGENTS.md
 context.md
 .codex/
