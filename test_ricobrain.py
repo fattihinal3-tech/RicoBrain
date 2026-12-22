@@ -41,6 +41,16 @@ class RecallTests(unittest.TestCase):
             [*command, "search", "sık", "--words", "--turkish-ascii"], encoding="utf-8")
         self.assertEqual(search.splitlines(), ["Sıklık.md:2 | Sıklık | Sık görüşme"])
 
+    def test_any_term_uses_turkish_ascii_only_when_no_note_matches(self):
+        (self.root / "a.md").write_text("# Ödeme", encoding="utf-8")
+        (self.root / "b.md").write_text("# Budget", encoding="utf-8")
+        command = [sys.executable, "-m", "ricobrain", "--vault", str(self.root),
+                   "search", "--any", "--turkish-ascii"]
+        fallback = subprocess.check_output([*command, "odeme"], encoding="utf-8")
+        ordinary = subprocess.check_output([*command, "budget odeme"], encoding="utf-8")
+        self.assertEqual(fallback.splitlines(), ["a.md:1 | Ödeme | # Ödeme"])
+        self.assertEqual(ordinary.splitlines(), ["b.md:1 | Budget | # Budget"])
+
     def test_title_priority(self):
         save(self.root, "Notes", "tea")
         save(self.root, "Tea", "green")

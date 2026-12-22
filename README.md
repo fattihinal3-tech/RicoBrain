@@ -48,7 +48,11 @@ Obsidian'da `vault/` klasörünü aç. Mevcut notlar için komuttan önce `--vau
 
 Use `--turkish-ascii` with CLI search or brief, or `turkish_ascii=true` with the corresponding MCP tools. If normal matching finds nothing, `isik` can find `ışık`. Distinct words with the same ASCII spelling, such as sık and şık, can both match in this fallback. Excerpts and citations use the original note.
 
+With `--any --turkish-ascii`, the fallback applies to the whole query. If one note says “Budget” and another says “Ödeme”, `budget odeme` finds only “Budget”. Search for `odeme` alone to find “Ödeme”.
+
 CLI arama ve özet için `--turkish-ascii`, ilgili MCP araçları için `turkish_ascii=true` kullan. Normal eşleşme sonuç vermezse `isik` sorgusu `ışık` geçen notları bulabilir. Bu eşlemede sık ve şık gibi aynı ASCII yazımına dönüşen sözcükler birlikte bulunabilir. Alıntılar ve kaynak satırları özgün nottan gelir.
+
+`--any --turkish-ascii` kullanıldığında ikinci arama ancak sorgunun tamamı sonuçsuz kalırsa yapılır. Bir notta “Budget”, diğerinde “Ödeme” yazıyorsa `budget odeme` yalnızca “Budget” notunu bulur. “Ödeme” için tek başına `odeme` ara.
 
 ## Nested notes / Alt klasörler
 
