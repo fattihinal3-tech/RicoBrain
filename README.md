@@ -4,23 +4,19 @@
 
 Save a decision in Markdown, find it later, and give your coding assistant a short brief with links to the original notes. The CLI runs offline using the Python standard library.
 
-![Three commands to save, search and cite a release decision](demo.gif)
+![Three commands to save, search and cite a release decision](https://raw.githubusercontent.com/fattihinal3-tech/RicoBrain/main/demo.gif)
 
-## v0.4.0 release notes / Sürüm notları
+## v0.4.1 release notes / Sürüm notları
 
-**English.** Search and briefs can include nested notes. Optional Turkish ASCII matching can find words such as `ışık` with `isik`; normal matches take precedence. The local MCP server remains read-only and the CLI dependency-free.
+**English.** The demo image and documentation links now work outside GitHub. Search and briefs can include nested notes. Optional Turkish ASCII matching can find words such as `ışık` with `isik`; normal matches take precedence. The local MCP server remains read-only and the CLI dependency-free.
 
-**Türkçe.** Arama ve özet alt klasörlerdeki notları da tarayabilir. İsteğe bağlı Türkçe ASCII eşlemesi `isik` ile `ışık` gibi sözcükleri bulur; normal eşleşmeler önceliklidir. Yerel MCP sunucusu salt okunur, komut satırı aracı ek bağımlılıksızdır.
+**Türkçe.** Demo görseli ve belge bağlantıları artık GitHub dışında da çalışıyor. Arama ve özet alt klasörlerdeki notları da tarayabilir. İsteğe bağlı Türkçe ASCII eşlemesi `isik` ile `ışık` gibi sözcükleri bulur; normal eşleşmeler önceliklidir. Yerel MCP sunucusu salt okunur, komut satırı aracı ek bağımlılıksızdır.
 
 ## Quick start
 
-Try the workflow with a temporary sample note:
+Once v0.4.1 is on PyPI, install it with `python -m pip install ricobrain==0.4.1`. From a cloned repository, use `python -m pip install .` instead. Run `ricobrain demo` from any directory to try a temporary sample note. The demo removes the note when it finishes.
 
-```sh
-python ricobrain.py demo
-```
-
-Run that command from the cloned repository. To install the CLI in your active Python environment, run `python -m pip install .` there. Then run `ricobrain demo` from any directory. The sample note is removed when the demo ends.
+With the package installed, replace `python ricobrain.py` in the examples with `ricobrain`. To try it directly from the repository, run `python ricobrain.py demo`.
 
 Run these commands from the repository root. On Windows you can replace `python` with `py -3`.
 
@@ -36,7 +32,9 @@ Review the brief before pasting it into Codex. Ask it to cite the included wiki 
 
 ## Türkçe kullanım
 
-`py -3 ricobrain.py demo` ile geçici bir örnek not üzerinden dene. Komutu başka klasörlerden çağırmak için proje klasöründe `py -3 -m pip install .` çalıştır. Ardından `ricobrain demo` kullan. Kararlarını düz Markdown dosyalarında sakla. Kurulum için Python 3.10 veya üzeri yeterli. Windows'ta proje klasöründe şu komutları çalıştır.
+v0.4.1 PyPI'de yayımlandığında `py -3 -m pip install ricobrain==0.4.1` ile kurabilirsin. Kaynak koddan kurmak için proje klasöründe `py -3 -m pip install .` çalıştır. Ardından herhangi bir klasörde `ricobrain demo` ile geçici bir örnek not üzerinden dene.
+
+Paketi kurduysan aşağıdaki Windows örneklerinde `py -3 ricobrain.py` yerine `ricobrain` kullan. Kurulum yapmadan denemek için komutları proje klasöründe çalıştır.
 
 ```powershell
 py -3 ricobrain.py add "İzmir toplantısı" "Cuma günü taslağı paylaş."
@@ -66,9 +64,9 @@ Aynı adlı notlar klasör yoluyla ayırt edilir. Satır numarası boş satırla
 
 ## Local MCP / Yerel MCP
 
-For local MCP, install the optional dependency with `python -m pip install ".[mcp]"`. Configure a stdio client to launch `ricobrain --vault /absolute/path/to/notes mcp`. It offers `search` and `brief` against that fixed directory. Review the directory before registration because the client receives excerpts from matching notes. Stop the subprocess and remove its client entry to disconnect it.
+For local MCP, use `python -m pip install "ricobrain[mcp]==0.4.1"` after publication or `python -m pip install ".[mcp]"` from the repository. Configure a stdio client to launch `ricobrain --vault /absolute/path/to/notes mcp`. It offers `search` and `brief` against that fixed directory. Review the directory before registration because the client receives excerpts from matching notes. Stop the subprocess and remove its client entry to disconnect it.
 
-Yerel MCP için `python -m pip install ".[mcp]"` komutunu kullan. İstemcinin stdio komutu `ricobrain --vault "C:/Notlar" mcp` biçimindedir. Arama ve kaynaklı özet seçilen klasörle sınırlıdır. Bağlantıyı kaldırmak için süreci durdur ve istemci kaydını sil.
+Yerel MCP için yayından sonra `py -3 -m pip install "ricobrain[mcp]==0.4.1"` veya proje klasöründe `py -3 -m pip install ".[mcp]"` kullan. İstemcinin stdio komutu `ricobrain --vault "C:/Notlar" mcp` biçimindedir. Arama ve kaynaklı özet seçilen klasörle sınırlıdır. Bağlantıyı kaldırmak için süreci durdur ve istemci kaydını sil.
 
 Python 3.10 uses a compatible MCP SDK such as 2.3.0. MCP SDK 2.4.0 requires Python 3.11 or later. `pip` selects a compatible version when installing the extra.
 
@@ -84,4 +82,4 @@ Use `ricobrain add "Plan" --stdin` to read the body from a UTF-8 stream. Only th
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution steps and [ROADMAP.md](ROADMAP.md) for upcoming work. Ask questions in [GitHub Discussions](https://github.com/fattihinal3-tech/RicoBrain/discussions).
+See [CONTRIBUTING.md](https://github.com/fattihinal3-tech/RicoBrain/blob/main/CONTRIBUTING.md) for contribution steps and [ROADMAP.md](https://github.com/fattihinal3-tech/RicoBrain/blob/main/ROADMAP.md) for upcoming work. Ask questions in [GitHub Discussions](https://github.com/fattihinal3-tech/RicoBrain/discussions).
